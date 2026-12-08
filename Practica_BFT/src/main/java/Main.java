@@ -17,7 +17,8 @@ public class Main {
 
         switch (modo) {
             case "parte1" -> parte1();
-            case "parte2", "parte3", "parte4", "todo" -> System.out.println("Pendiente");
+            case "parte2" -> parte2();
+            case "parte3", "parte4", "todo" -> System.out.println("Pendiente para el avance 2");
             default -> {
                 System.out.println("Modo desconocido: " + modo);
                 System.out.println("Modos disponibles: parte1, parte2, parte3, parte4, todo");
@@ -81,6 +82,37 @@ public class Main {
                 + (coordinador.activo ? " (activo)" : " (inactivo)") + "\n"
                 + "Nodos para el consenso: " + listaIds(activos) + "\n";
         guardar("parte1_coordinador.txt", registro);
+    }
+
+    // Parte 2: votación simple de "Aprobar transacción" recopilada por el coordinador
+    static void parte2() {
+        Map<String, String> estados = consultarNewsproject();
+        List<Proceso> procesos = EstadoNewsproject.crearProcesos(estados);
+        List<Proceso> nodos = procesos.stream().filter(p -> p.activo).toList();
+
+        System.out.println("=== Parte 2: Consenso simple ===");
+        if (nodos.size() < 4) {
+            System.out.println("Se necesitan al menos 4 nodos activos y hay " + nodos.size() + ".");
+            return;
+        }
+
+        // El coordinador es el mismo de la Parte 1 (Bully, sin mostrar los mensajes)
+        Proceso coordinador = Bully.eleccion(procesos, nodos.get(0), new Red(false), false);
+        int n = nodos.size();
+
+        System.out.println("Decisión a votar: Aprobar transacción (publicar una noticia clasificada)");
+        System.out.println("Nodos: " + nodos.stream().map(Proceso::etiqueta).collect(Collectors.joining(", ")));
+        System.out.println("Coordinador: " + coordinador.etiqueta() + " | N = " + n
+                + ", f = " + Consenso.toleranciaF(n) + ", quórum = " + Consenso.quorum(n));
+        System.out.println();
+
+        ResultadoRonda r = Consenso.votar(nodos, List.of(coordinador), coordinador, new Red(true));
+
+        List<Voto> votos = r.votosRecibidos().get(coordinador.id);
+        long si = votos.stream().filter(v -> v == Voto.SI).count();
+        System.out.println();
+        System.out.println("Votos recopilados por P" + coordinador.id + ": SI = " + si + ", NO = " + (votos.size() - si));
+        System.out.println("Decisión final: " + Consenso.textoFinal(r.decisionFinal()));
     }
 
     // Escribe un archivo dentro de resultados/ (crea la carpeta si no existe)

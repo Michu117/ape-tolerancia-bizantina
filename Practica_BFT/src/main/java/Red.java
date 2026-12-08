@@ -48,6 +48,29 @@ public class Red {
         return recibido;
     }
 
+    // Envía un voto del consenso, lo registra y simula la demora de la red.
+    // Devuelve true si el destino está activo y recibió el voto.
+    public boolean enviarVoto(Proceso origen, Proceso destino, Voto voto) {
+        contadores.put(TipoMensaje.VOTO, contadores.get(TipoMensaje.VOTO) + 1);
+
+        String linea = String.format("[%02d] VOTO  P%d -> P%d : %s",
+                registro.size() + 1, origen.id, destino.id, voto);
+
+        boolean recibido = destino.activo;
+        if (recibido) {
+            esperar(LATENCIA_MS);
+        } else {
+            esperar(TIMEOUT_MS);
+            linea += "   (sin respuesta: P" + destino.id + " inactivo)";
+        }
+
+        registro.add(linea);
+        if (mostrarMensajes) {
+            System.out.println(linea);
+        }
+        return recibido;
+    }
+
     // Cantidad de mensajes enviados de un tipo
     public int contar(TipoMensaje tipo) {
         return contadores.get(tipo);
