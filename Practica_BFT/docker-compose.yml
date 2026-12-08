@@ -1,0 +1,15 @@
+services:
+  bft:
+    build: .
+    container_name: practica-bft
+    # Mismo UID/GID del usuario para que los archivos de resultados/ no queden como root
+    user: "${UID:-1000}:${GID:-1000}"
+    volumes:
+      - ./resultados:/app/resultados
+    # Desde el contenedor se llega al gateway de newsproject publicado en el equipo
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      - GATEWAY_URL=http://host.docker.internal:8080
+      # Zona horaria de Ecuador para la fecha de los registros
+      - TZ=America/Guayaquil

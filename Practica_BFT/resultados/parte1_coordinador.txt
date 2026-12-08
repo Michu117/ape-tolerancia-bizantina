@@ -1,0 +1,10 @@
+Parte 1: Recuperación del escenario anterior
+Fecha: 2026-12-08 10:23:10
+Estado de newsproject (GET /api/status):
+  P1 Ingesta         ok
+  P2 Clasificación   ok
+  P3 Búsqueda        ok
+  P4 Usuarios        ok
+  P5 Notificaciones  ok
+Coordinador elegido: P5 Notificaciones (activo)
+Nodos para el consenso: P1, P2, P3, P4, P5

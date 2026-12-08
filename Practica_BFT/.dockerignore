@@ -1,0 +1,7 @@
+target/
+resultados/
+*.class
+out/
+bin/
+.vscode/
+.idea/

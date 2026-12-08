@@ -1,0 +1,3 @@
+[submodule "newsproject"]
+	path = newsproject
+	url = https://github.com/tandazodev/newsproject.git
