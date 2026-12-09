@@ -14,9 +14,15 @@ public class Red {
     private final List<String> registro = new ArrayList<>();
     private final Map<TipoMensaje, Integer> contadores = new EnumMap<>(TipoMensaje.class);
     private final boolean mostrarMensajes; // si es false, no imprime cada mensaje
+    private final boolean conDemora;       // si es false, no espera la latencia (simulación rápida)
 
     public Red(boolean mostrarMensajes) {
+        this(mostrarMensajes, true);
+    }
+
+    public Red(boolean mostrarMensajes, boolean conDemora) {
         this.mostrarMensajes = mostrarMensajes;
+        this.conDemora = conDemora;
         for (TipoMensaje tipo : TipoMensaje.values()) {
             contadores.put(tipo, 0);
         }
@@ -71,6 +77,20 @@ public class Red {
         return recibido;
     }
 
+    // Envía al coordinador la decisión local de un nodo (fase de confirmación)
+    public boolean enviarConfirmacion(Proceso origen, Proceso destino, String decision) {
+        contadores.put(TipoMensaje.CONFIRMACION, contadores.get(TipoMensaje.CONFIRMACION) + 1);
+        String linea = String.format("[%02d] CONFIRMACION  P%d -> P%d : %s",
+                registro.size() + 1, origen.id, destino.id, decision);
+        boolean recibido = destino.activo;
+        esperar(recibido ? LATENCIA_MS : TIMEOUT_MS);
+        registro.add(linea);
+        if (mostrarMensajes) {
+            System.out.println(linea);
+        }
+        return recibido;
+    }
+
     // Cantidad de mensajes enviados de un tipo
     public int contar(TipoMensaje tipo) {
         return contadores.get(tipo);
@@ -90,6 +110,9 @@ public class Red {
     }
 
     private void esperar(int milisegundos) {
+        if (!conDemora) {
+            return;
+        }
         try {
             Thread.sleep(milisegundos);
         } catch (InterruptedException e) {
