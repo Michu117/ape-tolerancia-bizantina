@@ -17,6 +17,7 @@ public class Main {
     // Semilla fija para que los bizantinos se comporten igual en cada ejecución
     static final int SEMILLA = 11;
     static final int RONDAS_PARTE3 = 5;
+    static final int RONDAS_PARTE4 = 20;
 
     public static void main(String[] args) {
         String modo = args.length > 0 ? args[0] : "todo";
@@ -25,13 +26,15 @@ public class Main {
             case "parte1" -> parte1();
             case "parte2" -> parte2();
             case "parte3" -> parte3();
-            case "parte4" -> System.out.println("Pendiente");
+            case "parte4" -> parte4();
             case "todo" -> {
                 parte1();
                 System.out.println();
                 parte2();
                 System.out.println();
                 parte3();
+                System.out.println();
+                parte4();
             }
             default -> {
                 System.out.println("Modo desconocido: " + modo);
@@ -239,6 +242,76 @@ public class Main {
         return decisiones.entrySet().stream()
                 .map(e -> "P" + e.getKey() + "=" + Consenso.texto(e.getValue()))
                 .collect(Collectors.joining(" "));
+    }
+
+    // Nodos de la simulación de la Parte 4: los 5 microservicios y, con N = 7,
+    // también el API Gateway y el Frontend de newsproject
+    static List<Proceso> crearNodosSimulados(int n) {
+        String[] nombres = {"Ingesta", "Clasificación", "Búsqueda", "Usuarios", "Notificaciones",
+                "API Gateway", "Frontend"};
+        List<Proceso> nodos = new ArrayList<>();
+        for (int i = 1; i <= n; i++) {
+            nodos.add(new Proceso(i, nombres[i - 1]));
+        }
+        return nodos;
+    }
+
+    // Parte 4: 20 rondas por escenario con 0, 1, 2 (y 3) bizantinos, N = 5 y N = 7
+    static void parte4() {
+        System.out.println("=== Parte 4: Evaluación de tolerancia a fallos ===");
+        System.out.println("(solo simulación, " + RONDAS_PARTE4 + " rondas por escenario; los bizantinos son"
+                + " los de ID más bajo y el coordinador, elegido con Bully, es honesto)");
+        System.out.println();
+
+        int[][] escenarios = {{5, 0}, {5, 1}, {5, 2}, {7, 0}, {7, 1}, {7, 2}, {7, 3}};
+        List<Graficos.Escenario> resultados = new ArrayList<>();
+        StringBuilder csv = new StringBuilder("N,f,quorum,bizantinos,cumple_N>=3f+1,rondas,consenso_honesto,"
+                + "porcentaje_consenso,aprobadas,sin_consenso,con_inconsistencias\n");
+
+        System.out.println("N | f | Quórum | Bizantinos | N>=3f+1 | Consenso honesto | Aprobadas | Sin consenso | Con inconsistencias");
+        for (int[] esc : escenarios) {
+            int n = esc[0], biz = esc[1];
+            List<Proceso> nodos = crearNodosSimulados(n);
+            Proceso coordinador = Bully.eleccion(nodos, nodos.get(0), new Red(false, false), false);
+            for (int i = 0; i < biz; i++) {
+                nodos.get(i).bizantino = true;
+            }
+
+            Consenso consenso = new Consenso(new Random(SEMILLA));
+            int conConsenso = 0, aprobadas = 0, sinConsenso = 0, conInconsistencias = 0;
+            for (int ronda = 1; ronda <= RONDAS_PARTE4; ronda++) {
+                ResultadoRonda r = consenso.ronda(nodos, coordinador, new Red(false, false));
+                if (r.consensoHonestos()) conConsenso++;
+                if (r.decisionFinal() == Consenso.Decision.SI) aprobadas++;
+                if (r.decisionFinal() == Consenso.Decision.SIN_DECISION) sinConsenso++;
+                if (r.huboInconsistencias()) conInconsistencias++;
+            }
+
+            boolean cumple = n >= 3 * biz + 1;
+            int porcentaje = Math.round(100f * conConsenso / RONDAS_PARTE4);
+            System.out.printf("%d | %d | %6d | %10d | %-7s | %2d/%d (%3d%%)     | %9d | %12d | %19d%n",
+                    n, Consenso.toleranciaF(n), Consenso.quorum(n), biz, cumple ? "Sí" : "No",
+                    conConsenso, RONDAS_PARTE4, porcentaje, aprobadas, sinConsenso, conInconsistencias);
+            csv.append(n).append(',').append(Consenso.toleranciaF(n)).append(',').append(Consenso.quorum(n))
+                    .append(',').append(biz).append(',').append(cumple ? "SI" : "NO")
+                    .append(',').append(RONDAS_PARTE4).append(',').append(conConsenso)
+                    .append(',').append(porcentaje).append(',').append(aprobadas)
+                    .append(',').append(sinConsenso).append(',').append(conInconsistencias).append('\n');
+            resultados.add(new Graficos.Escenario(n, biz, RONDAS_PARTE4, conConsenso, sinConsenso, conInconsistencias));
+        }
+
+        System.out.println();
+        System.out.println("Con N = 5 se tolera f = 1 bizantino y con N = 7, f = 2 (N >= 3f + 1).");
+        System.out.println("Dentro de ese límite la mayoría honesta siempre llega al quórum y aprueba;");
+        System.out.println("al pasarlo (N=5 con 2, N=7 con 3) aparecen rondas sin consenso.");
+        System.out.println();
+        guardar("parte4_comparacion.csv", csv.toString());
+        try {
+            Graficos.generar(resultados, RESULTADOS.resolve("graficos").toFile());
+            System.out.println("Gráficos guardados en resultados/graficos/");
+        } catch (IOException e) {
+            System.out.println("No se pudieron guardar los gráficos: " + e.getMessage());
+        }
     }
 
     // Escribe un archivo dentro de resultados/ (crea la carpeta si no existe)

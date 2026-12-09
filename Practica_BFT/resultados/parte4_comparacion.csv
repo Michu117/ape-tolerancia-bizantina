@@ -1,0 +1,8 @@
+N,f,quorum,bizantinos,cumple_N>=3f+1,rondas,consenso_honesto,porcentaje_consenso,aprobadas,sin_consenso,con_inconsistencias
+5,1,4,0,SI,20,20,100,20,0,0
+5,1,4,1,SI,20,20,100,20,0,18
+5,1,4,2,NO,20,4,20,5,15,20
+7,2,5,0,SI,20,20,100,20,0,0
+7,2,5,1,SI,20,20,100,20,0,20
+7,2,5,2,SI,20,20,100,20,0,20
+7,2,5,3,NO,20,11,55,13,7,20
